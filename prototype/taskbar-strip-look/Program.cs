@@ -34,6 +34,7 @@ static class Program
     {
         // Smoke-test flags (not needed for normal use): --variant N  --seconds N
         int ai = Array.IndexOf(args, "--variant"); if (ai >= 0) variant = int.Parse(args[ai + 1]);
+        int pi = Array.IndexOf(args, "--preset"); if (pi >= 0) preset = int.Parse(args[pi + 1]);
         int si = Array.IndexOf(args, "--seconds"); int quitAfter = si >= 0 ? int.Parse(args[si + 1]) : 0;
         WM_TASKBARCREATED = W.RegisterWindowMessageW("TaskbarCreated");
         var wc = new W.WNDCLASSEX { cbSize = (uint)Marshal.SizeOf<W.WNDCLASSEX>(), lpfnWndProc = procDelegate, hInstance = W.GetModuleHandleW(null), lpszClassName = "ProtoStripClass" };
@@ -233,12 +234,13 @@ static class Program
                 Font lab = F(11), val = F(12, FontStyle.Bold);
                 float r1 = h / 2f - lab.GetHeight(g) / 2 - 1 * k, r2 = h / 2f + lab.GetHeight(g) / 2 + 1 * k;
                 float W(List<Seg> segs) => Line(segs, 0, 0, false);
-                float c1 = Math.Max(W(new() { new("CPU ", lab, Dim), new("88°", val, Fg) }),
-                                    W(new() { new("SYS ", lab, Dim), new("88°", val, Fg) }));
-                float c2 = Math.Max(W(new() { new("GPU ", lab, Dim), new("88°", val, Fg) }),
-                                    Presets.Max(pn => W(new() { new(pn, lab, Fg) })));
-                Line(new() { new("CPU ", lab, Dim), new(D(cpu), val, Temp(cpu)) }, 1, r1, paint);
-                Line(new() { new("SYS ", lab, Dim), new(D(sys), val, Temp(sys)) }, 1, r2, paint);
+                // Labels get a shared column width, so the CPU and SYS values start at the same x.
+                float lab1 = Math.Max(W(new() { new("CPU ", lab, Dim) }), W(new() { new("SYS ", lab, Dim) }));
+                float valW = W(new() { new("88°", val, Fg) });
+                float c1 = lab1 + valW;
+                float c2 = Math.Max(W(new() { new("GPU ", lab, Dim) }) + valW, Presets.Max(pn => W(new() { new(pn, lab, Fg) })));
+                Line(new() { new("CPU ", lab, Dim) }, 1, r1, paint); Line(new() { new(D(cpu), val, Temp(cpu)) }, 1 + lab1, r1, paint);
+                Line(new() { new("SYS ", lab, Dim) }, 1, r2, paint); Line(new() { new(D(sys), val, Temp(sys)) }, 1 + lab1, r2, paint);
                 float x2 = 1 + c1 + gap * 1.5f;
                 Line(new() { new("GPU ", lab, Dim), new(D(gpu), val, Temp(gpu)) }, x2, r1, paint);
                 Line(new() { new(Presets[preset], lab, Fg) }, x2, r2, paint);
