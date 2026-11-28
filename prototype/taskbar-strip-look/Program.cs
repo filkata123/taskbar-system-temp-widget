@@ -129,7 +129,7 @@ static class Program
     // ---------- drawing ----------
     static Color Fg => LightTheme() ? Color.FromArgb(20, 20, 20) : Color.White;
     static Color Dim => Color.FromArgb(165, Fg);
-    static Color Temp(double t) => !colour ? Fg : t >= 80 ? Color.FromArgb(255, 107, 107) : t >= 65 ? Color.FromArgb(247, 201, 72) : Fg;
+    static Color Temp(double t) => !colour ? Fg : t >= 80 ? Color.FromArgb(255, 107, 107) : t >= 65 ? Color.FromArgb(90, 165, 255) : Fg;
     static Color PresetColour => preset switch { 0 => Color.FromArgb(70, 140, 210), 1 => Color.FromArgb(214, 64, 69), _ => Color.FromArgb(140, 95, 210) };
     static string D(double t) => $"{Math.Round(t):0}°";
 
@@ -256,7 +256,7 @@ static class Program
     static void PrintState()
     {
         Console.WriteLine();
-        Console.WriteLine($"Variant {Variants[variant]}  |  Placement {Placements[placement]}  |  Colour thresholds {(colour ? "on (65 amber, 80 red)" : "off")}  |  Preset {Presets[preset]}  |  Hot {(hot ? "on" : "off")}");
+        Console.WriteLine($"Variant {Variants[variant]}  |  Placement {Placements[placement]}  |  Colour thresholds {(colour ? "on (65 blue, 80 red)" : "off")}  |  Preset {Presets[preset]}  |  Hot {(hot ? "on" : "off")}");
         for (int i = 0; i < strips.Count; i++)
         {
             var s = strips[i]; float k = W.GetDpiForWindow(s.Taskbar) / 96f;
