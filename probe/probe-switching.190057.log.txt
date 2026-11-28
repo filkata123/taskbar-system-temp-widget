@@ -1,0 +1,23 @@
+19:00:57  Method: Resume. Original Preset: Gaming (1)
+19:01:29  Registry CurrentFanMode := 0 (Auto)
+19:01:29  Posted fake resume to PSAdminAgent window 132016
+19:01:49  Q: Did the fan RPMs change to Auto levels? -> y
+19:01:49  Registry CurrentFanMode := 2 (Custom)
+19:01:49  Posted fake resume to PSAdminAgent window 132016
+19:02:14  Q: Did the fan RPMs change to Custom levels? -> y
+19:02:14  Registry CurrentFanMode := 1 (Gaming)
+19:02:14  Posted fake resume to PSAdminAgent window 132016
+19:02:24  Q: Did the fan RPMs change to Gaming levels? -> y
+19:02:35  Override detected in registry: True (now Auto)
+19:02:42  Q: Did PredatorSense's click actually change the fans to Auto? -> y
+19:02:42  Restoring original Preset Gaming
+19:02:42  Registry CurrentFanMode := 1 (Gaming)
+19:02:42  Posted fake resume to PSAdminAgent window 132016
+19:03:06  Q: Are the fans back to Gaming? -> y
+19:03:06  RESULT Auto = True
+19:03:06  RESULT Custom = True
+19:03:06  RESULT Gaming = True
+19:03:06  RESULT OverrideApplied = True
+19:03:06  RESULT OverrideSeen = True
+19:03:06  RESULT Restored = True
+19:03:06  Log: C:\Users\filip\.t3\scratch\2026-11-28-mattpocock-skills-wayfinder-i-want-45dfeb22\.scratch\taskbar-temp-widget\probe\probe-switching.190057.log.txt
