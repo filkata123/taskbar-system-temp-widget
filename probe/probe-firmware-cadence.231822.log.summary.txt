@@ -1,0 +1,10 @@
+﻿SUMMARY 5s     calls   48  failures 0  median   14.92 ms  p95   20.76 ms  max   32.33 ms
+SUMMARY 2s     calls  120  failures 0  median   14.46 ms  p95   18.46 ms  max   23.37 ms
+SUMMARY 1s     calls  240  failures 0  median    14.1 ms  p95   18.33 ms  max   19.93 ms
+
+[5s] Did WoW stutter or drop frames more than in the baseline? -> n
+[5s] Did PredatorSense's Readouts freeze, glitch or show errors? -> n
+[2s] Did WoW stutter or drop frames more than in the baseline? -> n
+[2s] Did PredatorSense's Readouts freeze, glitch or show errors? -> n
+[1s] Did WoW stutter or drop frames more than in the baseline? -> n
+[1s] Did PredatorSense's Readouts freeze, glitch or show errors? -> n
