@@ -1,6 +1,6 @@
 # Switch Presets through PredatorSense, not with direct fan commands
 
-The Widget switches a Preset by writing `HKLM\SOFTWARE\OEM\PredatorSense\FanControl\CurrentFanMode` (0 Auto, 1 Gaming, 2 Custom) and then posting a fake resume (`WM_POWERBROADCAST`, `PBT_APMRESUMEAUTOMATIC`) to PredatorSense's PSAdminAgent window (class `PSADMINAGENT`, found by enumerating the agent's thread windows). PSAdminAgent then applies all four fans itself. When the PredatorSense window is open, posting `0x8009` (`UICMD_MOBILE_SET_FAN`) to it may be used instead, so its display updates too.
+The Widget switches a Preset by writing `HKLM\SOFTWARE\OEM\PredatorSense\FanControl\CurrentFanMode` (0 Auto, 1 Gaming, 2 Custom) and then posting a fake resume (`WM_POWERBROADCAST`, `PBT_APMRESUMEAUTOMATIC`) to PredatorSense's PSAdminAgent window (class `PSADMINAGENT`, found by enumerating the agent's thread windows). PSAdminAgent then applies all four fans itself. When the PredatorSense window is open, the Widget posts `0x8009` (`UICMD_MOBILE_SET_FAN`, wParam = mode) to it instead: PredatorSense's UI then switches exactly as if clicked, writing the registry, applying the fans and updating its display (proven 2026-11-28, `probe/probe-ui-switch.ps1`).
 
 The Widget never sends `SetGamingSysConfig` fan writes or NvAPI fan calls of its own, even though the exact sequence PredatorSense uses is known. We chose this because:
 
@@ -17,6 +17,6 @@ The Widget never sends `SetGamingSysConfig` fan writes or NvAPI fan calls of its
 ## Consequences
 
 - Depends on PredatorSense internals (window class, message handling, registry layout). A PredatorSense update may break switching; the Widget must then fall back to showing temperatures only rather than switch to direct writes on its own.
-- An open PredatorSense window may show the old Preset unless the `0x8009` path works.
+- The Widget needs two switch paths: `0x8009` when the PredatorSense window is open, registry plus fake resume when it isn't.
 
 Proven on this PC on 2026-11-28 (`probe/probe-switching.ps1`, log `probe/probe-switching.190057.log.txt`).

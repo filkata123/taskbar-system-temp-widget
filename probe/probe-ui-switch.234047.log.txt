@@ -1,0 +1,27 @@
+23:40:48  Elevated: True. Original Preset: Gaming (1)
+23:40:48  PredatorSense window 169872320 class HwndWrapper[PredatorSense.exe;;237495f6-1809-4f8f-b903-67324adfcbe3] pid 216932 path C:\Program Files\WindowsApps\AcerIncorporated.PredatorSenseDTV30_3.0.3062.0_x64__48frkmn4z8aw4\Win32\PredatorSense.exe
+23:41:03  PredatorSense window 169872320 class HwndWrapper[PredatorSense.exe;;237495f6-1809-4f8f-b903-67324adfcbe3] pid 216932 path C:\Program Files\WindowsApps\AcerIncorporated.PredatorSenseDTV30_3.0.3062.0_x64__48frkmn4z8aw4\Win32\PredatorSense.exe
+23:41:03  Posted 0x8009 wParam 0 (Auto). Registry before: Gaming
+23:41:03  Registry CurrentFanMode is now Auto (changed to target: True)
+23:41:12  Q: Did the fan RPMs change to Auto levels? -> y
+23:41:20  Q: Does PredatorSense now show Auto as selected (Home and Fan Control pages)? -> y
+23:41:27  PredatorSense window 169872320 class HwndWrapper[PredatorSense.exe;;237495f6-1809-4f8f-b903-67324adfcbe3] pid 216932 path C:\Program Files\WindowsApps\AcerIncorporated.PredatorSenseDTV30_3.0.3062.0_x64__48frkmn4z8aw4\Win32\PredatorSense.exe
+23:41:27  Posted 0x8009 wParam 2 (Custom). Registry before: Auto
+23:41:27  Registry CurrentFanMode is now Custom (changed to target: True)
+23:42:28  Q: Did the fan RPMs change to Custom levels? -> y
+23:42:38  Q: Does PredatorSense now show Custom as selected (Home and Fan Control pages)? -> y
+23:42:47  PredatorSense window 169872320 class HwndWrapper[PredatorSense.exe;;237495f6-1809-4f8f-b903-67324adfcbe3] pid 216932 path C:\Program Files\WindowsApps\AcerIncorporated.PredatorSenseDTV30_3.0.3062.0_x64__48frkmn4z8aw4\Win32\PredatorSense.exe
+23:42:47  Posted 0x8009 wParam 1 (Gaming). Registry before: Custom
+23:42:47  Registry CurrentFanMode is now Gaming (changed to target: True)
+23:43:07  Q: Did the fan RPMs change to Gaming levels? -> y
+23:43:15  Q: Does PredatorSense now show Gaming as selected (Home and Fan Control pages)? -> y
+23:43:15  RESULT FanControl->Auto Registry = True
+23:43:15  RESULT FanControl->Auto Fans = True
+23:43:15  RESULT FanControl->Auto Display = True
+23:43:15  RESULT Home->Custom Registry = True
+23:43:15  RESULT Home->Custom Fans = True
+23:43:15  RESULT Home->Custom Display = True
+23:43:15  RESULT Minimised->Gaming Registry = True
+23:43:15  RESULT Minimised->Gaming Fans = True
+23:43:15  RESULT Minimised->Gaming Display = True
+23:43:15  Log: C:\Personal\Projects\taskbar-system-temp-widget\probe\probe-ui-switch.234047.log.txt
