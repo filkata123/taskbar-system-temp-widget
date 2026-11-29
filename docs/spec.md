@@ -1,6 +1,6 @@
 # Spec: Taskbar temperature Widget
 
-Status: draft, 2026-11-29. Assembled from the wayfinder map (GitHub issue 1) and its closed tickets. Vocabulary follows `GLOSSARY.md`. Decisions are recorded in their tickets and in `docs/adr/`; this document gathers them so the Widget can be built without re-reading the map.
+Status: final, 2026-11-29. Assembled from the wayfinder map (GitHub issue 1) and its closed tickets. Vocabulary follows `GLOSSARY.md`. Decisions are recorded in their tickets and in `docs/adr/`; this document gathers them so the Widget can be built without re-reading the map.
 
 ## 1. Goal
 
@@ -95,11 +95,11 @@ The Widget never sends fan commands itself; PredatorSense applies every Preset.
 
 - **PredatorSense window:** a top-level window titled exactly `"PredatorSense "` (trailing space) whose class starts with `HwndWrapper[PredatorSense.exe;` and whose process image is `...\WindowsApps\AcerIncorporated.PredatorSenseDTV30_<version>_x64__48frkmn4z8aw4\Win32\PredatorSense.exe`. Any other window with that title is ignored.
 - **PSAdminAgent window:** class `PSADMINAGENT`, owned by the `PSAdminAgent` process. `FindWindow` doesn't find it; enumerate the process's thread windows (`EnumThreadWindows`). Verify the process image is PredatorSense's (`C:\Program Files\Acer\PredatorSense Service\PSAdminAgent.exe`).
-- **Version:** see open question O1.
+- **Version lock:** switching is allowed only on the verified PredatorSense version, **3.0.3062** (taken from the package folder name of the PredatorSense window's process and the file version of `PSAdminAgent.exe`). On any other version, switching is unavailable until the user re-runs `probe/probe-switching.ps1` and `probe/probe-ui-switch.ps1` and the verified version constant is bumped. Readouts keep working.
 
 ### 4.4 When switching is unavailable
 
-Switching is unavailable when neither path can be used: PSAdminAgent's window isn't found or fails verification **and** no verified PredatorSense window is open, or `CurrentFanMode` is missing or out of range. Readouts keep working regardless.
+Switching is unavailable when neither path can be used: PSAdminAgent's window isn't found or fails verification **and** no verified PredatorSense window is open; or the installed PredatorSense isn't the verified version (4.3); or `CurrentFanMode` is missing or out of range. Readouts keep working regardless.
 
 ### 4.5 Robustness
 
@@ -118,7 +118,7 @@ Switching is unavailable when neither path can be used: PSAdminAgent's window is
 - **C# on .NET 10**, raw Win32 via P/Invoke for the strip (no WinForms/WPF windows; System.Drawing for painting is fine), `System.Management` for WMI, NVML via P/Invoke.
 - Published as a **self-contained single-file exe** (not Native AOT).
 - **One process running as administrator**, manifest `requireAdministrator`.
-- **Installed to `C:\Program Files\taskbar-system-temp-widget\`** by an install script that asks for elevation. The script also creates or updates the logon task.
+- **Installed to `C:\Program Files\taskbar-system-temp-widget\`** by an install script that asks for elevation. The script also creates or updates the logon task. An **uninstall script** (also elevated) removes the logon task, the program folder and `C:\ProgramData	askbar-system-temp-widget\`.
 - **Started by a Task Scheduler task** at the user's logon, run with highest privileges, so there's no UAC prompt. It waits for nothing.
 - The task must never point at the repo or any user-writable folder.
 
@@ -144,13 +144,13 @@ Thin end-to-end slices, in order:
 3. **Active Preset:** registry read each refresh, Override display.
 4. **Preset switching:** left-click cycling with the 1 s debounce and Override cancel, the two switching paths with the 3 s fallback, verification, dimmed unavailable state.
 5. **Quit:** right-click menu.
-6. **Install:** publish, install script, logon task (and uninstall, per O2).
+6. **Install:** publish, install and uninstall scripts, logon task.
 7. **Acceptance run:** the user works through section 6 on this PC.
 
-Pure logic (sensor decode, temperature colour, cycling and debounce state, the switching-path decision) should be unit-tested; the Win32, firmware and PredatorSense parts are checked by the acceptance run (see O3).
+Pure logic (sensor decode, temperature colour, cycling and debounce state, the switching-path decision) are covered by automated unit tests; the Win32, firmware and PredatorSense parts are checked by the user's acceptance run (section 6).
 
-## 8. Open questions
+## 8. Decided while assembling this spec
 
-- **O1 - PredatorSense version:** pin switching to the verified 3.0.3062 (any other version makes switching unavailable until re-verified), or accept any `PredatorSenseDTV30` version that passes the window checks?
-- **O2 - Uninstall:** should the install script come with an uninstall script (remove the task, the program folder and the log folder)?
-- **O3 - Testing:** unit tests for pure logic plus a manual acceptance run, as proposed in section 7?
+- **PredatorSense version lock:** switching works only on the verified version 3.0.3062 (4.3).
+- **Uninstall script** alongside the install script (5).
+- **Testing:** unit tests for pure logic, manual acceptance run for the rest (7).

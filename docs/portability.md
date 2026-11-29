@@ -18,7 +18,7 @@ Nothing here is planned work. It is out of scope for the current map.
   - PSAdminAgent's hidden window class `PSADMINAGENT` and its re-apply on fake resume;
   - the UI's `0x8009` message, window title `"PredatorSense "` and class prefix;
   - the package path used to verify the window's process.
-  Each needs re-verifying per PredatorSense version, and the laptop (Microsoft Store) variant is likely different throughout.
+  Each needs re-verifying per PredatorSense version (the Widget locks switching to 3.0.3062), and the laptop (Microsoft Store) variant is likely different throughout.
 - **The set of Presets** (Auto, Gaming, Custom) is this model's. Other models offer different modes.
 - **No PredatorSense at all:** the Widget then has no way to switch Presets (ADR 0001 rules out direct fan writes) and could only show Readouts.
 
