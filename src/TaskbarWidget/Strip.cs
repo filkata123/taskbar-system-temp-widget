@@ -71,8 +71,11 @@ internal sealed class Strip : IDisposable
     /// </summary>
     void KeepOnTop()
     {
-        if (GetWindow(Taskbar, GW_CHILD) == Handle) return;
-        Log.Info($"Strip was covered by another taskbar window ({Describe(GetWindow(Taskbar, GW_CHILD))}); raising it");
+        IntPtr top = GetWindow(Taskbar, GW_CHILD);
+        // Zero means Windows isn't showing us the taskbar's children right now (it does this while Start is
+        // open on the LG); nothing is known to be covering the strip, so leave it alone.
+        if (top == Handle || top == IntPtr.Zero) return;
+        Log.Info($"Strip was covered by another taskbar window ({Describe(top)}); raising it");
         SetWindowPos(Handle, IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
