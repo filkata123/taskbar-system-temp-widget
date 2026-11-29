@@ -1,0 +1,135 @@
+using System.Runtime.InteropServices;
+using static TaskbarWidget.Native;
+
+namespace TaskbarWidget;
+
+/// <summary>
+/// Owns the hidden top-level controller window (it must be top-level, not message-only, to receive
+/// TaskbarCreated), the timers, and the strip. Each tick it finds the LG's taskbar and rebuilds the
+/// strip if the taskbar went away, changed, or the strip lost its parent (spec 4.5).
+/// </summary>
+internal sealed class Controller
+{
+    const string WindowClass = "TaskbarSystemTempWidget";
+    static readonly IntPtr LayoutTimer = 1, QuitTimer = 2;
+    const uint LayoutIntervalMs = 1000;
+
+    readonly WndProc _wndProc; // kept alive for the native side
+    IntPtr _hwnd;
+    uint _taskbarCreated;
+    Strip? _strip;
+    StripView _view = StripView.Unknown;
+    string _status = "";
+
+    public Controller() => _wndProc = WindowProcedure;
+
+    public int Run(TimeSpan? runFor)
+    {
+        var wc = new WNDCLASSEX
+        {
+            cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(),
+            lpfnWndProc = _wndProc,
+            hInstance = GetModuleHandleW(null),
+            lpszClassName = WindowClass,
+        };
+        if (RegisterClassExW(ref wc) == 0) { Log.Info($"RegisterClassEx failed, error {Marshal.GetLastWin32Error()}"); return 1; }
+
+        _hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, WindowClass, "TaskbarSystemTempWidget", WS_POPUP, 0, 0, 0, 0,
+            IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
+        if (_hwnd == IntPtr.Zero) { Log.Info($"Controller window failed, error {Marshal.GetLastWin32Error()}"); return 1; }
+
+        _taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
+        SetTimer(_hwnd, LayoutTimer, LayoutIntervalMs, IntPtr.Zero);
+        if (runFor is TimeSpan t) SetTimer(_hwnd, QuitTimer, (uint)t.TotalMilliseconds, IntPtr.Zero);
+        Tick();
+
+        while (GetMessageW(out var msg, IntPtr.Zero, 0, 0) > 0)
+        {
+            TranslateMessage(ref msg);
+            DispatchMessageW(ref msg);
+        }
+        _strip?.Dispose();
+        return 0;
+    }
+
+    IntPtr WindowProcedure(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
+    {
+        try
+        {
+            if (hwnd == _hwnd)
+            {
+                if (msg == WM_TIMER && wParam == LayoutTimer) { Tick(); return IntPtr.Zero; }
+                if (msg == WM_TIMER && wParam == QuitTimer) { PostQuitMessage(0); return IntPtr.Zero; }
+                if (msg == _taskbarCreated && _taskbarCreated != 0) { Log.Info("TaskbarCreated: rebuilding"); DropStrip(); Tick(); return IntPtr.Zero; }
+                if (msg == WM_DISPLAYCHANGE) Tick();
+            }
+            else if (msg == WM_NCHITTEST)
+            {
+                return HTTRANSPARENT; // clicks fall through to the taskbar until switching/quit arrive
+            }
+        }
+        catch (Exception e)
+        {
+            // Nothing may escape a window procedure: the strip is a child of Explorer's taskbar.
+            Log.Info($"Error in window procedure: {e}");
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    void Tick()
+    {
+        IntPtr lgTaskbar = FindLgTaskbar();
+        if (lgTaskbar == IntPtr.Zero)
+        {
+            DropStrip();
+            SetStatus("waiting for the LG's taskbar");
+            return;
+        }
+        if (_strip is null || _strip.Taskbar != lgTaskbar || !_strip.IsAttached)
+        {
+            DropStrip();
+            _strip = Strip.TryCreate(lgTaskbar, WindowClass);
+            if (_strip is null) { SetStatus("attaching to the LG's taskbar failed; retrying"); return; }
+        }
+        _strip.Update(_view);
+        SetStatus($"strip on the LG's taskbar {lgTaskbar}");
+    }
+
+    void DropStrip()
+    {
+        _strip?.Dispose();
+        _strip = null;
+    }
+
+    void SetStatus(string status)
+    {
+        if (status == _status) return;
+        _status = status;
+        Log.Info(status);
+    }
+
+    static IntPtr FindLgTaskbar()
+    {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((hwnd, _) =>
+        {
+            if (ClassName(hwnd) == "Shell_SecondaryTrayWnd" && IsOnLg(hwnd)) { found = hwnd; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    static bool IsOnLg(IntPtr hwnd)
+    {
+        IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+        if (monitor == IntPtr.Zero) return false;
+        var info = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+        if (!GetMonitorInfoW(monitor, ref info)) return false;
+        for (uint i = 0; ; i++)
+        {
+            var device = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+            if (!EnumDisplayDevicesW(info.szDevice, i, ref device, 0)) return false;
+            if (LgMonitor.Matches(device.DeviceID)) return true;
+        }
+    }
+}

@@ -117,7 +117,7 @@ Switching is unavailable when neither path can be used: PSAdminAgent's window is
 
 - **C# on .NET 10**, raw Win32 via P/Invoke for the strip (no WinForms/WPF windows; System.Drawing for painting is fine), `System.Management` for WMI, NVML via P/Invoke.
 - Published as a **self-contained single-file exe** (not Native AOT).
-- **One process running as administrator**, manifest `requireAdministrator`.
+- **One process running as administrator.** The manifest is `asInvoker`: elevation comes from the logon task. Started by hand without admin, it still runs, with the firmware Readouts shown as `--` and registry-path switching unavailable.
 - **Installed to `C:\Program Files\taskbar-system-temp-widget\`** by an install script that asks for elevation. The script also creates or updates the logon task. An **uninstall script** (also elevated) removes the logon task, the program folder and `C:\ProgramData	askbar-system-temp-widget\`.
 - **Started by a Task Scheduler task** at the user's logon, run with highest privileges, so there's no UAC prompt. It waits for nothing.
 - The task must never point at the repo or any user-writable folder.

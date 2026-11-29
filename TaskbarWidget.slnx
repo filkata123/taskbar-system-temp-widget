@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaskbarWidget/TaskbarWidget.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TaskbarWidget.Tests/TaskbarWidget.Tests.csproj" />
+  </Folder>
+</Solution>
