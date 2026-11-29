@@ -22,6 +22,16 @@ internal static class StripRenderer
 
     public static Color TextColour(bool lightTheme) => lightTheme ? Color.FromArgb(20, 20, 20) : Color.White;
 
+    /// <summary>Blue and red, chosen for a colourblind user (spec 2.3). Colour is used only for temperatures.</summary>
+    public static readonly Color Warm = Color.FromArgb(90, 165, 255), Hot = Color.FromArgb(255, 107, 107);
+
+    public static Color ValueColour(int? celsius, Color text) => Temperatures.LevelOf(celsius) switch
+    {
+        TemperatureLevel.Hot => Hot,
+        TemperatureLevel.Warm => Warm,
+        _ => text,
+    };
+
     /// <summary>Draws the strip at the given scale (DPI / 96) and height, on a transparent background.</summary>
     public static Bitmap Render(StripView view, float scale, int height, bool lightTheme)
     {
@@ -48,11 +58,11 @@ internal static class StripRenderer
         }
 
         Draw("CPU ", label, dim, layout.Column1, row1);
-        Draw(StripView.FormatTemperature(view.CpuCelsius), value, text, layout.Column1Values, row1);
+        Draw(StripView.FormatTemperature(view.CpuCelsius), value, ValueColour(view.CpuCelsius, text), layout.Column1Values, row1);
         Draw("SYS ", label, dim, layout.Column1, row2);
-        Draw(StripView.FormatTemperature(view.SystemCelsius), value, text, layout.Column1Values, row2);
+        Draw(StripView.FormatTemperature(view.SystemCelsius), value, ValueColour(view.SystemCelsius, text), layout.Column1Values, row2);
         Draw("GPU ", label, dim, layout.Column2, row1);
-        Draw(StripView.FormatTemperature(view.GpuCelsius), value, text, layout.Column2Values, row1);
+        Draw(StripView.FormatTemperature(view.GpuCelsius), value, ValueColour(view.GpuCelsius, text), layout.Column2Values, row1);
         Draw(StripView.FormatPreset(view.ActivePreset), label, view.PresetDimmed ? dim : text, layout.Column2, row2);
         return bitmap;
     }

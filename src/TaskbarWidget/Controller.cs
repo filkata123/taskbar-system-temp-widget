@@ -13,6 +13,7 @@ internal sealed class Controller
     const string WindowClass = "TaskbarSystemTempWidget";
     static readonly IntPtr LayoutTimer = 1, QuitTimer = 2;
     const uint LayoutIntervalMs = 1000;
+    const uint WM_READINGS = WM_APP + 1;
 
     readonly WndProc _wndProc; // kept alive for the native side
     IntPtr _hwnd;
@@ -20,6 +21,8 @@ internal sealed class Controller
     Strip? _strip;
     StripView _view = StripView.Unknown;
     string _status = "";
+    readonly object _readingsGate = new();
+    Readings? _latest;
 
     public Controller() => _wndProc = WindowProcedure;
 
@@ -43,6 +46,9 @@ internal sealed class Controller
         if (runFor is TimeSpan t) SetTimer(_hwnd, QuitTimer, (uint)t.TotalMilliseconds, IntPtr.Zero);
         Tick();
 
+        using var refresher = new Refresher(Publish);
+        refresher.Start();
+
         while (GetMessageW(out var msg, IntPtr.Zero, 0, 0) > 0)
         {
             TranslateMessage(ref msg);
@@ -60,6 +66,7 @@ internal sealed class Controller
             {
                 if (msg == WM_TIMER && wParam == LayoutTimer) { Tick(); return IntPtr.Zero; }
                 if (msg == WM_TIMER && wParam == QuitTimer) { PostQuitMessage(0); return IntPtr.Zero; }
+                if (msg == WM_READINGS) { ApplyReadings(); return IntPtr.Zero; }
                 if (msg == _taskbarCreated && _taskbarCreated != 0) { Log.Info("TaskbarCreated: rebuilding"); DropStrip(); Tick(); return IntPtr.Zero; }
                 if (msg == WM_DISPLAYCHANGE) Tick();
             }
@@ -74,6 +81,22 @@ internal sealed class Controller
             Log.Info($"Error in window procedure: {e}");
         }
         return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    /// <summary>Called on the refresher thread: hand the readings to the UI thread.</summary>
+    void Publish(Readings readings)
+    {
+        lock (_readingsGate) _latest = readings;
+        PostMessageW(_hwnd, WM_READINGS, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    void ApplyReadings()
+    {
+        Readings? r;
+        lock (_readingsGate) { r = _latest; _latest = null; }
+        if (r is not Readings readings) return;
+        _view = _view with { CpuCelsius = readings.CpuCelsius, GpuCelsius = readings.GpuCelsius, SystemCelsius = readings.SystemCelsius };
+        _strip?.Update(_view);
     }
 
     void Tick()
