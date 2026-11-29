@@ -54,7 +54,7 @@ internal sealed class Strip : IDisposable
         float scale = (dpi == 0 ? 96 : dpi) / 96f;
         bool light = IsLightTheme();
         string key = $"{bar.Width}x{bar.Height}|{scale}|{light}|{view}";
-        if (key == _lastKey) return;
+        if (key == _lastKey) { KeepOnTop(); return; }
 
         using var bitmap = StripRenderer.Render(view, scale, bar.Height, light);
         int x = bar.Width - (int)Math.Round(ClockReservePx * scale) - bitmap.Width - (int)Math.Round(ClockGapPx * scale);
@@ -64,6 +64,19 @@ internal sealed class Strip : IDisposable
         Paint(bitmap);
         _lastKey = key;
     }
+
+    /// <summary>
+    /// Explorer adds its own content windows to the taskbar (notably while it starts up after a restart),
+    /// and a window created after ours covers the strip. The topmost child is the parent's first child.
+    /// </summary>
+    void KeepOnTop()
+    {
+        if (GetWindow(Taskbar, GW_CHILD) == Handle) return;
+        Log.Info($"Strip was covered by another taskbar window ({Describe(GetWindow(Taskbar, GW_CHILD))}); raising it");
+        SetWindowPos(Handle, IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+
+    static string Describe(IntPtr hwnd) => hwnd == IntPtr.Zero ? "none" : $"{ClassName(hwnd)} {hwnd}";
 
     void Hide()
     {
