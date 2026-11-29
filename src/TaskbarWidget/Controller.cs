@@ -189,11 +189,16 @@ internal sealed class Controller
 
     void Tick()
     {
-        IntPtr lgTaskbar = FindLgTaskbar();
+        // Keep the taskbar we're attached to while it still exists and is still on the LG; only search
+        // otherwise. A search can miss it: while Start is open on the LG and the mouse is over the taskbar,
+        // Windows moves the taskbar into a z-order band that EnumWindows doesn't list.
+        IntPtr lgTaskbar = _strip is not null && IsWindow(_strip.Taskbar) && IsOnLg(_strip.Taskbar)
+            ? _strip.Taskbar
+            : FindLgTaskbar();
         if (lgTaskbar == IntPtr.Zero)
         {
             DropStrip();
-            SetStatus("waiting for the LG's taskbar");
+            SetStatus($"waiting for the LG's taskbar; secondary taskbars seen: {DescribeSecondaryTaskbars()}");
             return;
         }
         if (_strip is null || _strip.Taskbar != lgTaskbar || !_strip.IsAttached)
@@ -228,6 +233,29 @@ internal sealed class Controller
             return true;
         }, IntPtr.Zero);
         return found;
+    }
+
+    /// <summary>Diagnostics for the log: every secondary taskbar, its monitor and that monitor's device IDs.</summary>
+    static string DescribeSecondaryTaskbars()
+    {
+        var parts = new List<string>();
+        EnumWindows((hwnd, _) =>
+        {
+            if (ClassName(hwnd) != "Shell_SecondaryTrayWnd") return true;
+            IntPtr monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+            var info = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+            bool gotInfo = monitor != IntPtr.Zero && GetMonitorInfoW(monitor, ref info);
+            var ids = new List<string>();
+            for (uint i = 0; gotInfo && i < 8; i++)
+            {
+                var device = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+                if (!EnumDisplayDevicesW(info.szDevice, i, ref device, 0)) break;
+                ids.Add($"{device.DeviceID} flags {device.StateFlags}");
+            }
+            parts.Add($"{hwnd} visible {IsWindowVisible(hwnd)} monitor {(monitor == IntPtr.Zero ? "none" : info.szDevice)} ids [{string.Join(", ", ids)}]");
+            return true;
+        }, IntPtr.Zero);
+        return parts.Count == 0 ? "none" : string.Join("; ", parts);
     }
 
     static bool IsOnLg(IntPtr hwnd)
