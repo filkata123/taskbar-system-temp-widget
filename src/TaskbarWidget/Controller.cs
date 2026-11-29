@@ -92,6 +92,11 @@ internal sealed class Controller
                 OnLeftClick();
                 return IntPtr.Zero;
             }
+            else if (msg == WM_RBUTTONUP)
+            {
+                ShowMenu();
+                return IntPtr.Zero;
+            }
         }
         catch (Exception e)
         {
@@ -126,6 +131,30 @@ internal sealed class Controller
         _cycler.Click(DateTime.UtcNow, _active, _switchingAvailable);
         if (_cycler.IsBusy) SetTimer(_hwnd, SwitchTimer, SwitchTimerMs, IntPtr.Zero);
         Render();
+    }
+
+    /// <summary>Right-click (spec 3.2): a one-item menu, "Quit Widget", available in every state.</summary>
+    void ShowMenu()
+    {
+        const int QuitCommand = 1;
+        IntPtr menu = CreatePopupMenu();
+        try
+        {
+            AppendMenuW(menu, MF_STRING, (UIntPtr)QuitCommand, "Quit Widget");
+            GetCursorPos(out var at);
+            // The menu's owner must be in the foreground, or the menu won't close when clicking elsewhere
+            // (TrackPopupMenu docs); the WM_NULL afterwards is the documented companion to that.
+            SetForegroundWindow(_hwnd);
+            int command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN,
+                at.x, at.y, 0, _hwnd, IntPtr.Zero);
+            PostMessageW(_hwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero);
+            if (command == QuitCommand)
+            {
+                Log.Info("Quit Widget chosen from the menu");
+                PostQuitMessage(0);
+            }
+        }
+        finally { DestroyMenu(menu); }
     }
 
     void SwitchTick()
