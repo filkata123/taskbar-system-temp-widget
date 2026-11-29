@@ -18,7 +18,7 @@ internal static class Program
         bool elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         Log.Info($"Start, version {typeof(Program).Assembly.GetName().Version}, elevated {elevated}");
 
-        int exitCode = new Controller().Run(RunFor(args));
+        int exitCode = new Controller(elevated).Run(RunFor(args));
         Log.Info("Stop");
         return exitCode;
     }

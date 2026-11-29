@@ -11,9 +11,9 @@ namespace TaskbarWidget;
 internal sealed class Controller
 {
     const string WindowClass = "TaskbarSystemTempWidget";
-    static readonly IntPtr LayoutTimer = 1, QuitTimer = 2;
-    const uint LayoutIntervalMs = 1000;
-    const uint WM_READINGS = WM_APP + 1;
+    static readonly IntPtr LayoutTimer = 1, QuitTimer = 2, SwitchTimer = 3;
+    const uint LayoutIntervalMs = 1000, SwitchTimerMs = 100;
+    const uint WM_READINGS = WM_APP + 1, WM_SWITCH_FAILED = WM_APP + 2;
 
     readonly WndProc _wndProc; // kept alive for the native side
     IntPtr _hwnd;
@@ -24,7 +24,18 @@ internal sealed class Controller
     readonly object _readingsGate = new();
     Readings? _latest;
 
-    public Controller() => _wndProc = WindowProcedure;
+    // Switching (spec 3.1, 4.2): the registry's Active Preset, whether switching is possible, and the click state.
+    readonly PresetCycler _cycler = new();
+    readonly PresetSwitcher _switcher;
+    readonly PresetSource _presets = new();
+    Preset? _active;
+    bool _switchingAvailable;
+
+    public Controller(bool elevated)
+    {
+        _wndProc = WindowProcedure;
+        _switcher = new PresetSwitcher(elevated);
+    }
 
     public int Run(TimeSpan? runFor)
     {
@@ -46,7 +57,7 @@ internal sealed class Controller
         if (runFor is TimeSpan t) SetTimer(_hwnd, QuitTimer, (uint)t.TotalMilliseconds, IntPtr.Zero);
         Tick();
 
-        using var refresher = new Refresher(Publish);
+        using var refresher = new Refresher(Publish, _switcher);
         refresher.Start();
 
         while (GetMessageW(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -67,12 +78,19 @@ internal sealed class Controller
                 if (msg == WM_TIMER && wParam == LayoutTimer) { Tick(); return IntPtr.Zero; }
                 if (msg == WM_TIMER && wParam == QuitTimer) { PostQuitMessage(0); return IntPtr.Zero; }
                 if (msg == WM_READINGS) { ApplyReadings(); return IntPtr.Zero; }
+                if (msg == WM_TIMER && wParam == SwitchTimer) { SwitchTick(); return IntPtr.Zero; }
+                if (msg == WM_SWITCH_FAILED) { _cycler.Failed(); Render(); return IntPtr.Zero; }
                 if (msg == _taskbarCreated && _taskbarCreated != 0) { Log.Info("TaskbarCreated: rebuilding"); DropStrip(); Tick(); return IntPtr.Zero; }
                 if (msg == WM_DISPLAYCHANGE) Tick();
             }
-            else if (msg == WM_NCHITTEST)
+            else if (msg == WM_MOUSEACTIVATE)
             {
-                return HTTRANSPARENT; // clicks fall through to the taskbar until switching/quit arrive
+                return MA_NOACTIVATE; // clicking the strip must not take focus from the user's window
+            }
+            else if (msg == WM_LBUTTONUP)
+            {
+                OnLeftClick();
+                return IntPtr.Zero;
             }
         }
         catch (Exception e)
@@ -95,14 +113,43 @@ internal sealed class Controller
         Readings? r;
         lock (_readingsGate) { r = _latest; _latest = null; }
         if (r is not Readings readings) return;
-        if (readings.ActivePreset != _view.ActivePreset) Log.Info($"Active Preset: {StripView.FormatPreset(readings.ActivePreset)}");
-        _view = _view with
+        if (readings.ActivePreset != _active) Log.Info($"Active Preset: {StripView.FormatPreset(readings.ActivePreset)}");
+        _active = readings.ActivePreset;
+        _switchingAvailable = readings.SwitchingAvailable;
+        if (_cycler.Observe(DateTime.UtcNow, _active)) Log.Info("Override during the click wait: pending switch cancelled");
+        _view = _view with { CpuCelsius = readings.CpuCelsius, GpuCelsius = readings.GpuCelsius, SystemCelsius = readings.SystemCelsius };
+        Render();
+    }
+
+    void OnLeftClick()
+    {
+        _cycler.Click(DateTime.UtcNow, _active, _switchingAvailable);
+        if (_cycler.IsBusy) SetTimer(_hwnd, SwitchTimer, SwitchTimerMs, IntPtr.Zero);
+        Render();
+    }
+
+    void SwitchTick()
+    {
+        var now = DateTime.UtcNow;
+        _cycler.Observe(now, _presets.Read()); // read the registry directly here, for a quick confirmation
+        if (_cycler.Due(now) is Preset target)
         {
-            CpuCelsius = readings.CpuCelsius,
-            GpuCelsius = readings.GpuCelsius,
-            SystemCelsius = readings.SystemCelsius,
-            ActivePreset = readings.ActivePreset,
-        };
+            Log.Info($"Applying {target}");
+            Task.Run(() =>
+            {
+                bool sent;
+                try { sent = _switcher.Switch(target, _presets); }
+                catch (Exception e) { Log.Info($"Switch to {target} failed: {e.Message}"); sent = false; }
+                if (!sent) PostMessageW(_hwnd, WM_SWITCH_FAILED, IntPtr.Zero, IntPtr.Zero);
+            });
+        }
+        if (!_cycler.IsBusy) KillTimer(_hwnd, SwitchTimer);
+        Render();
+    }
+
+    void Render()
+    {
+        _view = _view with { ActivePreset = _cycler.Displayed(_active), PresetDimmed = !_switchingAvailable };
         _strip?.Update(_view);
     }
 

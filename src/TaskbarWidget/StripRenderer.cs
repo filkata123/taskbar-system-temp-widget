@@ -43,7 +43,9 @@ internal static class StripRenderer
         var layout = Measure(label, value, format, scale);
         var bitmap = new Bitmap(layout.Width, Math.Max(1, height), PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bitmap);
-        g.Clear(Color.Transparent);
+        // Almost invisible (alpha 1) rather than transparent: layered windows ignore clicks on alpha-0 pixels,
+        // and the whole strip, gaps included, must take clicks.
+        g.Clear(Color.FromArgb(1, 0, 0, 0));
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
         Color text = TextColour(lightTheme), dim = Color.FromArgb((int)LabelAlpha, text);

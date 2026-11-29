@@ -10,13 +10,16 @@ internal sealed class Refresher : IDisposable
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
 
     readonly Action<Readings> _publish;
+    readonly PresetSwitcher _switcher;
+    string _switchingState = "";
     readonly ManualResetEventSlim _stop = new();
     readonly Thread _thread;
     readonly Dictionary<string, string> _sensorState = new();
 
-    public Refresher(Action<Readings> publish)
+    public Refresher(Action<Readings> publish, PresetSwitcher switcher)
     {
         _publish = publish;
+        _switcher = switcher;
         _thread = new Thread(Loop) { IsBackground = true, Name = "Refresher" };
         _thread.SetApartmentState(ApartmentState.MTA);
     }
@@ -32,15 +35,27 @@ internal sealed class Refresher : IDisposable
         {
             try
             {
+                var active = TryPreset(presets);
                 _publish(new Readings(
                     CpuCelsius: Try("CPU", firmware.ReadCpu),
                     GpuCelsius: Try("GPU", gpu.Read),
                     SystemCelsius: Try("System", firmware.ReadSystem),
-                    ActivePreset: TryPreset(presets)));
+                    ActivePreset: active,
+                    SwitchingAvailable: active is not null && SwitchingAvailable()));
             }
             catch (Exception e) { Log.Info($"Refresh failed: {e}"); }
         }
         while (!_stop.Wait(Interval));
+    }
+
+    bool SwitchingAvailable()
+    {
+        SwitchPath path; string detail;
+        try { (path, detail) = _switcher.Check(); }
+        catch (Exception e) { (path, detail) = (SwitchPath.Unavailable, e.Message); }
+        string state = path == SwitchPath.Unavailable ? $"unavailable: {detail}" : $"available {detail}";
+        if (state != _switchingState) { _switchingState = state; Log.Info($"Switching {state}"); }
+        return path != SwitchPath.Unavailable;
     }
 
     Preset? TryPreset(PresetSource source)
