@@ -131,7 +131,12 @@ internal sealed class Controller
     void SwitchTick()
     {
         var now = DateTime.UtcNow;
-        _cycler.Observe(now, _presets.Read()); // read the registry directly here, for a quick confirmation
+        // Read the registry directly for a quick confirmation, and keep it as the Active Preset: once the
+        // cycler confirms, the strip falls back to _active, which must not still hold the pre-switch value.
+        var active = _presets.Read();
+        if (active != _active) Log.Info($"Active Preset: {StripView.FormatPreset(active)}");
+        _active = active;
+        _cycler.Observe(now, active);
         if (_cycler.Due(now) is Preset target)
         {
             Log.Info($"Applying {target}");
