@@ -2,7 +2,7 @@
 
 A small Widget on the second monitor's Windows 11 taskbar showing live CPU, GPU and System temperatures for one specific PC (Acer Predator Orion 3000 PO3-640), with optional switching between PredatorSense's fan Presets. Vocabulary is in `GLOSSARY.md`.
 
-Planning lives on the GitHub issue labelled `wayfinder:map` and its sub-issues. Earlier research is in `docs/research/`; the working proof scripts are in `probe/`.
+Planning (the `wayfinder:map` issue and its tickets) and the research notes live in the private repo `filkata123/taskbar-system-temp-widget-research`; this repo is public, so keep PredatorSense reverse-engineering detail out of it. The working proof scripts are in `probe/`. Build issues are tracked here.
 
 ## Agent skills
 

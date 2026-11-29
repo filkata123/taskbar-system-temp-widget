@@ -1,6 +1,6 @@
 # Spec: Taskbar temperature Widget
 
-Status: final, 2026-11-29. Assembled from the wayfinder map (GitHub issue 1) and its closed tickets. Vocabulary follows `GLOSSARY.md`. Decisions are recorded in their tickets and in `docs/adr/`; this document gathers them so the Widget can be built without re-reading the map.
+Status: final, 2026-11-29. Assembled from the wayfinder map and its closed tickets (kept in a private planning repo). Vocabulary follows `GLOSSARY.md`. Decisions are recorded in their tickets and in `docs/adr/`; this document gathers them so the Widget can be built without re-reading the map.
 
 ## 1. Goal
 

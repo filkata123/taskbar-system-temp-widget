@@ -33,6 +33,6 @@ Nothing here is planned work. It is out of scope for the current map.
 
 ## Publishing
 
-- **The research notes** describe PredatorSense internals obtained by inspecting Acer's binaries. Check what's appropriate to publish before making the repo public.
+- **The research notes** describe PredatorSense internals obtained by inspecting Acer's binaries. They were moved, with the planning issues, to a private repo when this one went public.
 - **Distribution:** an installer, code signing (an unsigned elevated app at logon triggers warnings), a licence, and update handling.
 - **Anti-cheat:** this user runs no kernel anti-cheat. The Widget loads no driver, but others' anti-cheat may still dislike an elevated process reading firmware; worth checking before recommending it to gamers.
