@@ -95,7 +95,14 @@ internal sealed class Controller
         Readings? r;
         lock (_readingsGate) { r = _latest; _latest = null; }
         if (r is not Readings readings) return;
-        _view = _view with { CpuCelsius = readings.CpuCelsius, GpuCelsius = readings.GpuCelsius, SystemCelsius = readings.SystemCelsius };
+        if (readings.ActivePreset != _view.ActivePreset) Log.Info($"Active Preset: {StripView.FormatPreset(readings.ActivePreset)}");
+        _view = _view with
+        {
+            CpuCelsius = readings.CpuCelsius,
+            GpuCelsius = readings.GpuCelsius,
+            SystemCelsius = readings.SystemCelsius,
+            ActivePreset = readings.ActivePreset,
+        };
         _strip?.Update(_view);
     }
 

@@ -27,6 +27,7 @@ internal sealed class Refresher : IDisposable
     {
         using var firmware = new FirmwareSensors();
         using var gpu = new GpuSensor();
+        var presets = new PresetSource();
         do
         {
             try
@@ -34,11 +35,19 @@ internal sealed class Refresher : IDisposable
                 _publish(new Readings(
                     CpuCelsius: Try("CPU", firmware.ReadCpu),
                     GpuCelsius: Try("GPU", gpu.Read),
-                    SystemCelsius: Try("System", firmware.ReadSystem)));
+                    SystemCelsius: Try("System", firmware.ReadSystem),
+                    ActivePreset: TryPreset(presets)));
             }
             catch (Exception e) { Log.Info($"Refresh failed: {e}"); }
         }
         while (!_stop.Wait(Interval));
+    }
+
+    Preset? TryPreset(PresetSource source)
+    {
+        Preset? preset = null;
+        Try("Active Preset", () => (preset = source.Read()) is null ? null : 0);
+        return preset;
     }
 
     int? Try(string sensor, Func<int?> read)
@@ -48,7 +57,7 @@ internal sealed class Refresher : IDisposable
         try
         {
             value = read();
-            state = value is null ? "returned a non-zero status" : "ok";
+            state = value is null ? "no usable value (non-zero firmware status, or CurrentFanMode missing or out of range)" : "ok";
         }
         catch (Exception e) { state = e.Message; }
 

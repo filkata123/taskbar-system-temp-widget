@@ -22,5 +22,5 @@ internal static class Temperatures
         (output & 0xFF) == 0 ? (int)((output >> 8) & 0xFFFF) : null;
 }
 
-/// <summary>One refresh's temperature Readouts; null = the read failed.</summary>
-internal readonly record struct Readings(int? CpuCelsius, int? GpuCelsius, int? SystemCelsius);
+/// <summary>One refresh's Readouts and Active Preset; null = the read failed.</summary>
+internal readonly record struct Readings(int? CpuCelsius, int? GpuCelsius, int? SystemCelsius, Preset? ActivePreset);

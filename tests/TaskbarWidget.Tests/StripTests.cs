@@ -46,3 +46,20 @@ public class StripRendererTests
         Assert.Equal(48, bitmap.Height);
     }
 }
+
+public class PresetSourceTests
+{
+    [Theory]
+    [InlineData(0, "Auto")]
+    [InlineData(1, "Gaming")]
+    [InlineData(2, "Custom")]
+    public void CurrentFanMode_maps_to_the_Preset(int mode, string name) =>
+        Assert.Equal(name, PresetSource.Parse(mode)?.ToString());
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(-1)]
+    [InlineData("1")]
+    [InlineData(null)]
+    public void Anything_else_is_unknown(object? value) => Assert.Null(PresetSource.Parse(value));
+}
